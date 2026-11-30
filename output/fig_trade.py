@@ -86,9 +86,9 @@ def fig_orbit(e, configs):
     axes[0].plot(minutes, first["tangent_altitude_km"], color=INK2)
     axes[0].axhline(120, color=MUTED, lw=0.8, ls="--")
     axes[0].text(minutes[-1], 120, "grazing limit 120 km ", ha="right", va="bottom", fontsize=7, color=MUTED)
-    axes[0].set_ylim(-3000, 1000)
+    axes[0].margins(y=0.1)
     axes[0].set_ylabel("Sun-ray tangent\naltitude [km]")
-    axes[0].set_title("One orbit, 500 km / 51.6°: shaded = observing (eclipse, grazing < 120 km)",
+    axes[0].set_title("One orbit, 500 km, 51.6°: shaded = observing (eclipse, grazing < 120 km)",
                       loc="left", color=INK)
     for i, (name, run) in enumerate(runs.items()):
         live = np.where(first["observing"], durations, np.nan)
