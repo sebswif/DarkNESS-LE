@@ -137,7 +137,7 @@ def main():
     anti_lat, anti_lon = lat_lon(-k_map)  # point directly opposite the Sun
     ax_map.plot(anti_lon, anti_lat, "wx", ms=8, mew=2)
     ax_map.annotate("anti-Sun", (anti_lon, anti_lat), xytext=(6, 6),
-                    textcoords="offset points", color="w")
+                    textcoords="offset points", color="black")
     ax_map.set(xlim=(-180, 180), ylim=(-90, 90),
                xticks=range(-180, 181, 60), yticks=range(-90, 91, 30),
                xlabel="Longitude [deg]", ylabel="Latitude [deg]",
