@@ -83,7 +83,8 @@ def main():
 
     # 3. Plot.
     OUT.mkdir(exist_ok=True)
-    fig, ax = plt.subplots(figsize=(7, 8))
+    with plt.rc_context({"font.size": 13}):
+        fig, ax = plt.subplots(figsize=(8.5, 9))
     cmap = plt.get_cmap("viridis")
     colors = LogNorm(integral.min(), integral.max())
 
@@ -134,7 +135,7 @@ def main():
     ]
     for i, text in labels:
         x, y = to_plane(rays[i]["path_ecef_km"][100])  # middle of the ray
-        ax.annotate(text, (x, y), xytext=(-1.22 * R_EARTH_KM, y), fontsize=12,
+        ax.annotate(text, (x, y), xytext=(-1.22 * R_EARTH_KM, y), fontsize=15.6,
                     va="center", ha="right", zorder=6,
                     arrowprops=dict(arrowstyle="-", lw=0.6, color="0.3"))
 
@@ -143,17 +144,19 @@ def main():
     ax.annotate("", xy=tail + 1200 * np.array([sx, sy]), xytext=tail,
                 arrowprops=dict(arrowstyle="->", lw=2.5, color="orange"))
     ax.text(*(tail + 1300 * np.array([sx, sy])), " to Sun", color="orange",
-            va="center", fontsize=12)
+            va="center", fontsize=15.6)
     ax.plot([0, 0], [-1.25 * R_EARTH_KM, 1.25 * R_EARTH_KM], color="C0",
             lw=1, ls="-.")
     ax.text(0, 1.26 * R_EARTH_KM, "dipole axis", ha="center", color="C0",
-            fontsize=12)
+            fontsize=15.6)
 
-    ax.set(aspect="equal", xlim=(-1.9 * R_EARTH_KM, 0.05 * R_EARTH_KM),
-           ylim=(-1.3 * R_EARTH_KM, 1.3 * R_EARTH_KM),
-           xlabel="km", ylabel="km", title="Conversion geometry")
-    fig.colorbar(plt.cm.ScalarMappable(norm=colors, cmap=cmap), ax=ax,
-                 shrink=0.7, label=r"$|\int B_\perp\,ds|$ [T m]")
+    ax.set(aspect="equal", xlim=(-2.02 * R_EARTH_KM, 0.24 * R_EARTH_KM),
+           ylim=(-1.3 * R_EARTH_KM, 1.36 * R_EARTH_KM),
+           xlabel="km", ylabel="km")
+    ax.set_title("Conversion geometry", fontsize=15.6)
+    with plt.rc_context({"font.size": 13}):
+        fig.colorbar(plt.cm.ScalarMappable(norm=colors, cmap=cmap), ax=ax,
+                     shrink=0.7, label=r"$|\int B_\perp\,ds|$ [T m]")
     fig.tight_layout()
     for ext in ("png",):
         fig.savefig(OUT / f"geometry.{ext}", dpi=200)
