@@ -1,4 +1,4 @@
-"""Render a comparison table figure from the saved trade-study results."""
+﻿"""Render a bar chart from the saved trade-study results."""
 
 import argparse
 import json
@@ -9,60 +9,57 @@ from matplotlib.figure import Figure
 
 
 OUTPUT_DIR = Path(__file__).resolve().parent
-HEADERS = (
-    "Payload", "Mission\nsignal\n(counts)", "Mission\nbackground\n(counts)",
-    "Coupling upper\nlimit (GeV⁻¹)",
-)
 
 
-def render_table(study):
-    settings = study["settings"]
-    rows = []
-    for name, result in study["results"].items():
-        mission = result["counts_mission"]
-        rows.append([
-            name,
-            f"{mission['signal']:,.2f}", f"{mission['background']:,.2f}",
-            f"{result['g_limit']:.3e}",
-        ])
+def render_chart(study):
+    results = study["results"]
+    payload_labels = {
+        "bare 10 cm2, aperture 10 deg": "Bare CCD (10°)",
+        "lobster 6U (2x3x1) f=30": "6U · 30 cm",
+        "lobster 8U (2x4x1) f=40": "8U · 40 cm",
+        "lobster linear 6U f=60": "Linear 6U · 60 cm",
+    }
+    names = [payload_labels.get(name, name) for name in results]
+    metrics = [
+        ("Signal", [r["counts_mission"]["signal"] for r in results.values()],
+         "Counts", "#e66ca4", True),
+        ("Background", [r["counts_mission"]["background"] for r in results.values()],
+         "Counts", "#8856be", True),
+        ("95% limit", [r["g_limit"] / 1e-10 for r in results.values()],
+         "10⁻¹⁰ GeV⁻¹", "#65bde9", False),
+    ]
 
-    header_height, row_height = 0.9, 0.49
-    table_height = header_height + row_height * len(rows)
-    height = table_height + 1.88
-    figure = Figure(figsize=(9.5, height), facecolor="white")
+    figure = Figure(figsize=(10, 4.1), facecolor="white")
     FigureCanvasAgg(figure)
-    figure.text(0.03, 1 - 0.25 / height, "Payload trade study",
-                fontsize=30, fontweight="bold", va="top")
-    figure.text(
-        0.03, 1 - 0.94 / height,
-        f"{settings['h']:g} km altitude  •  {settings['inc']:g}° inclination  •  "
-        f"{settings['emin']:g}–{settings['emax']:g} keV  •  "
-        f"{settings['years']:g}-year mission\n"
-        f"Reference coupling {settings['g']:.2g} GeV⁻¹",
-        fontsize=15, va="top",
-    )
-    axes = figure.add_axes((0.03, 0.22 / height, 0.94, table_height / height))
-    axes.set_axis_off()
-    table = axes.table(
-        cellText=rows, colLabels=HEADERS, cellLoc="right",
-        colWidths=(0.38, 0.18, 0.22, 0.22),
-        bbox=(0, 0, 1, 1),
-    )
-    table.auto_set_font_size(False)
-    table.set_fontsize(15)
-    for (row, column), cell in table.get_celld().items():
-        cell.PAD = 0.065
-        cell.set_edgecolor("white")
-        cell.set_linewidth(0.7)
-        cell.set_height(header_height if row == 0 else row_height)
-        label = cell.get_text()
-        if column == 0:
-            label.set_ha("left")
-        if row == 0:
-            cell.set_facecolor("#c9d9e7")
-            label.set_fontweight("bold")
+    axes = figure.subplots(1, 3, sharey=True)
+    figure.subplots_adjust(left=0.265, right=0.99, bottom=0.16, top=0.84, wspace=0.16)
+
+    for ax, (title, values, unit, color, use_log) in zip(axes, metrics):
+        positive = [value for value in values if value > 0]
+        use_log = use_log and bool(positive)
+        baseline = 0
+        if use_log:
+            baseline = min(positive) / 3
+            ax.set_xscale("log")
+            ax.set_xlim(baseline, max(values) * 65)
         else:
-            cell.set_facecolor("#edf3f8" if row % 2 else "#f7f9fc")
+            ax.set_xlim(0, max(values) * 1.55 or 1)
+        bars = ax.barh(
+            range(len(names)), [max(0, value - baseline) for value in values],
+            left=baseline, height=0.56, color=color,
+        )
+        labels = [f"{value / 1e6:.2f}M" if value >= 1e6 else f"{value / 1e3:.2f}k" if value >= 1e3 else f"{value:.2f}" for value in values]
+        ax.bar_label(bars, labels=labels, padding=4, fontsize=17)
+        ax.set_title(title, loc="left", fontsize=20, pad=10)
+        ax.set_xlabel(f"{unit} (log)" if use_log else unit, fontsize=17)
+        ax.tick_params(axis="x", which="both", bottom=False, labelbottom=False)
+        ax.set_axisbelow(True)
+        ax.grid(axis="x", color="#e3e8ed", linewidth=0.8)
+        ax.spines[["top", "right", "left"]].set_visible(False)
+        ax.tick_params(axis="y", length=0, labelsize=16, labelleft=ax is axes[0])
+
+    axes[0].set_yticks(range(len(names)), names)
+    axes[0].invert_yaxis()
     return figure
 
 
@@ -72,7 +69,7 @@ def main():
     parser.add_argument("--output", type=Path, default=OUTPUT_DIR / "trade_comparison.png")
     args = parser.parse_args()
     study = json.loads(args.input.read_text(encoding="utf-8"))
-    render_table(study).savefig(args.output, dpi=240)
+    render_chart(study).savefig(args.output, dpi=200)
 
 
 if __name__ == "__main__":

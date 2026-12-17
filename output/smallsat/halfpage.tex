@@ -1,0 +1,20 @@
+% Load graphicx and input this file in the preamble.
+% In the body use \HalfPageFigure{fig_area.png}{Caption text}{fig:area}
+% with the image path relative to the manuscript.
+\newsavebox{\HalfPageCaption}
+\newcommand{\HalfPageFigure}[3]{%
+  \begin{figure*}[tp]
+    \sbox{\HalfPageCaption}{%
+      \begin{minipage}{\textwidth}
+        \caption{#2}\label{#3}
+      \end{minipage}}%
+    \vbox to .5\textheight{%
+      \vfil
+      \hbox to \textwidth{\hfil
+        \includegraphics[width=\textwidth,
+          height=\dimexpr.5\textheight-\ht\HalfPageCaption-\dp\HalfPageCaption\relax,
+          keepaspectratio]{#1}\hfil}%
+      \vfil\nointerlineskip
+      \hbox{\usebox{\HalfPageCaption}}}%
+  \end{figure*}%
+}

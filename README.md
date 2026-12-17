@@ -317,7 +317,7 @@ shadow fully leaves the CCD (plate 20 cm above the CCD, half response at 4°).
 Figures: `python output/fig_trade.py` (after `simulate.py`) writes
 `fig_area.png` (axion spectrum and signal area), `fig_orbit.png` (one-orbit
 timeline), `fig_background.png` (background components vs signal) and
-`fig_limits.png` (coupling limits vs CAST 2017) to `output/`.
+`fig_limits.png` (coupling limits vs CAST 2024) to `output/`.
 
 Results go to `output/trade_results.json`. Backgrounds and optic quality
 are illustrative inputs. `--goes` > 0 adds solar direct and scattered

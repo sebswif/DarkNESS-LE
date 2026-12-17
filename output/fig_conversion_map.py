@@ -87,6 +87,7 @@ def lat_lon(r):
 
 
 # ---- Main -----------------------------------------------------------------
+@plt.rc_context({"font.size": 14, "axes.titlesize": 16})
 def main():
     # 1. Two orbits. Orbit period from Kepler's third law.
     radius_km = R_EQUATOR_KM + ALTITUDE_KM
@@ -123,7 +124,7 @@ def main():
 
     # 4. Plot.
     OUT.mkdir(exist_ok=True)
-    fig, (ax_map, ax_time) = plt.subplots(2, 1, figsize=(7, 7.5),
+    fig, (ax_map, ax_time) = plt.subplots(2, 1, figsize=(9, 6.2),
                                           height_ratios=[1.3, 1])
     colors = LogNorm(np.nanmin(grid), np.nanmax(grid))  # shared colour scale
 
@@ -156,7 +157,8 @@ def main():
                 xlabel=f"Hours after {EPOCH}",
                 ylabel=r"$|\int B_\perp\,ds|$ [T m]",
                 title="(b) Conversion along the orbit")
-    ax_time.legend(loc="upper right", fontsize=8)
+    ax_time.set_ylim(bottom=ax_time.get_ylim()[0] / 10)
+    ax_time.legend(fontsize=12, ncol=2, loc="lower center")
     # Right axis: the same curve read as probability P.
     right = ax_time.secondary_yaxis("right", functions=(
         lambda tm: P_PER_TM2 * tm**2,
@@ -164,7 +166,7 @@ def main():
     ))
     right.set_ylabel(f"P at g = {G:g} GeV$^{{-1}}$")
 
-    fig.tight_layout()
+    fig.tight_layout(pad=.65)
     for ext in ("png",):
         fig.savefig(OUT / f"conversion_map.{ext}", dpi=200)
 

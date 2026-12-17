@@ -28,7 +28,7 @@ OUT = Path(__file__).resolve().parent
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
 COMPONENTS = {"particle": "#6250d6", "cxb": "#2a78d6", "dark_earth": "#1baf7a"}
 INK, INK2, MUTED, GRID, AXIS, SURFACE = "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7", "#fcfcfb"
-CAST_2017 = 6.6e-11  # GeV^-1, CAST, Nature Phys. 13, 584 (2017)
+CAST_2024 = 5.8e-11  # GeV^-1, doi:10.1103/PhysRevLett.133.221005
 
 plt.rcParams.update({
     "font.family": "sans-serif", "font.sans-serif": ["Segoe UI", "DejaVu Sans"], "font.size": 13.5,
@@ -47,7 +47,11 @@ def signal_area(p, e):
     return area + (0 if p["core"] is None else p["core"][1])
 
 
-def fig_area(e, configs):
+PANEL_LABELS = ("Bare 10°", "6U, 30 cm", "8U, 40 cm", "Linear 6U, 60 cm")
+
+
+@plt.rc_context({"font.size": 15.5, "legend.fontsize": 14})
+def fig_area(e, configs, *, save=True):
     fig, (top, bottom) = plt.subplots(2, 1, figsize=(7.2, 6), sharex=True, height_ratios=[1, 1.6])
     top.plot(e, axion_flux(e, 1e-10) / 1e10, color=INK2)
     top.set_ylabel("Axion flux at Earth\n[10¹⁰ cm⁻² s⁻¹ keV⁻¹]")
@@ -55,20 +59,21 @@ def fig_area(e, configs):
     for i, (name, p) in enumerate(configs.items()):
         area = signal_area(p, e)
         bottom.plot(e, area, color=SERIES[i], label=SHORT[i])
-        bottom.annotate(SHORT[i], (e[-1], area[-1]), xytext=(4, 0), textcoords="offset points",
-                        va="center", fontsize=11.25)
     bottom.set_yscale("log")
     bottom.set_xscale("log")
     bottom.set_xlabel("Energy [keV]")
     bottom.set_ylabel("On-axis effective area,\nincl. 50 µm Si QE [cm²]")
-    bottom.legend(loc="lower left")
-    bottom.set_xlim(e[0], e[-1] * 2.6)
+    bottom.legend(loc="lower left", labelspacing=.15, handlelength=1.2)
+    bottom.set_xlim(e[0], e[-1])
     fig.align_ylabels((top, bottom))
-    fig.tight_layout()
-    fig.savefig(OUT / "fig_area.png", dpi=200)
+    fig.tight_layout(pad=.6, h_pad=.4)
+    if save:
+        fig.savefig(OUT / "fig_area.png", dpi=200)
+    return fig
 
 
-def fig_orbit(e, configs):
+@plt.rc_context({"font.size": 15.5, "legend.fontsize": 14})
+def fig_orbit(e, configs, *, save=True):
     start = Time("2026-01-01T00:00:00", scale="utc")
     period = 2*np.pi*np.sqrt((R_EQUATOR_KM + 500)**3 / MU_EARTH_KM3_S2)
     edges = start + np.append(np.arange(0, period, 30.0), period) * u.s
@@ -88,23 +93,24 @@ def fig_orbit(e, configs):
     axes[0].axhline(120, color=MUTED, lw=0.8, ls="--")
     axes[0].annotate("grazing limit 120 km", (minutes[-1], 120),
                      xytext=(0, -8), textcoords="offset points",
-                     ha="right", va="top", fontsize=10.5)
+                     ha="right", va="top", fontsize=13)
     axes[0].margins(y=0.1)
-    axes[0].set_ylabel("Sun-ray tangent\naltitude [km]")
-    axes[0].set_title("One orbit, 500 km, 51.6°\nShaded: observing (eclipse, grazing < 120 km)",
-                      loc="left")
+    axes[0].set_ylabel("Tangent\naltitude [km]")
+    axes[0].set_title("500 km, 51.6° orbit · Shaded observing windows", loc="left", fontsize=16)
     for i, (name, run) in enumerate(runs.items()):
         live = np.where(first["observing"], durations, np.nan)
-        axes[1].plot(minutes, run["counts"]["background"] / live, color=SERIES[i], label=SHORT[i])
-        axes[2].plot(minutes, run["counts"]["signal"] / live, color=SERIES[i], label=SHORT[i])
+        axes[1].plot(minutes, run["counts"]["background"] / live, color=SERIES[i], label=PANEL_LABELS[i])
+        axes[2].plot(minutes, run["counts"]["signal"] / live, color=SERIES[i], label=PANEL_LABELS[i])
     axes[1].set_yscale("log")
     axes[1].set_ylabel("Background\n[counts/s]")
-    axes[1].legend(loc="center right")
+    axes[1].legend(loc="center right", labelspacing=.15, handlelength=1.2)
     axes[2].set_yscale("log")
     axes[2].set_ylabel("Axion signal\n[counts/s]")
     axes[2].set_xlabel("Time since epoch [min]")
-    fig.tight_layout()
-    fig.savefig(OUT / "fig_orbit.png", dpi=200)
+    fig.tight_layout(pad=.6, h_pad=.4)
+    if save:
+        fig.savefig(OUT / "fig_orbit.png", dpi=200)
+    return fig
 
 
 def _windows(t, mask):
@@ -113,7 +119,7 @@ def _windows(t, mask):
     return [(t[a] - step/2, t[b - 1] + step/2) for a, b in zip(edges[::2], edges[1::2])]
 
 
-def fig_background(results):
+def fig_background(results, *, save=True):
     names = list(results)
     fig, ax = plt.subplots(figsize=(7.2, 3.8))
     y = np.arange(len(names))
@@ -131,10 +137,12 @@ def fig_background(results):
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=2)
     ax.grid(axis="y", visible=False)
     fig.tight_layout()
-    fig.savefig(OUT / "fig_background.png", dpi=200)
+    if save:
+        fig.savefig(OUT / "fig_background.png", dpi=200)
+    return fig
 
 
-def fig_limits(results):
+def fig_limits(results, *, save=True):
     names = list(results)
     g = [results[n]["g_limit"] / 1e-10 for n in names]
     fig, ax = plt.subplots(figsize=(7.2, 3.6))
@@ -142,8 +150,9 @@ def fig_limits(results):
     ax.hlines(y, 0, g, color=[SERIES[i] for i in y], lw=6, capstyle="round")
     for i, value in enumerate(g):
         ax.text(value, i, f"  {value:.2f}", va="center", fontsize=12)
-    ax.axvline(CAST_2017 / 1e-10, color=MUTED, ls="--", lw=0.8)
-    ax.text(CAST_2017 / 1e-10, -0.75, " CAST 2017 (0.66)", fontsize=11.25, va="center")
+    cast = CAST_2024 / 1e-10
+    ax.axvline(cast, color=MUTED, ls="--", lw=0.8)
+    ax.text(cast, -0.75, f" CAST 2024 ({cast:.2f})", fontsize=11.25, va="center")
     ax.set_yticks(y, [SHORT[i] for i in y])
     ax.set_ylim(len(names) - 0.5, -1.0)
     ax.set_xlim(0, max(g) * 1.25)
@@ -151,7 +160,9 @@ def fig_limits(results):
     ax.set_title("Coupling reach by payload", loc="left")
     ax.grid(axis="y", visible=False)
     fig.tight_layout()
-    fig.savefig(OUT / "fig_limits.png", dpi=200)
+    if save:
+        fig.savefig(OUT / "fig_limits.png", dpi=200)
+    return fig
 
 
 if __name__ == "__main__":
